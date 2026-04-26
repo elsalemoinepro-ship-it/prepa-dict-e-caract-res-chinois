@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caractères chinois</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f7f6f3; color: #1a1a1a; padding: 24px; }
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 16px; }
+
+  .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; width: 560px; }
+  .search-box {
+    flex: 1; min-width: 180px;
+    padding: 8px 13px; border: 1px solid #ccc; border-radius: 8px;
+    font-size: 14px; color: #1a1a1a; background: #fff; outline: none;
+  }
+  .search-box:focus { border-color: #888; }
+  .count-badge { font-size: 13px; color: #666; white-space: nowrap; }
+
+  .table-wrap {
+    width: 560px;
+    border: 1px solid #d0cfc8;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+  }
+  table {
+    width: 560px;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  col.c-char   { width: 56px; }
+  col.c-pinyin { width: 110px; }
+  col.c-trad   { width: 270px; }
+  col.c-anim   { width: 80px; }
+
+  thead th {
+    font-size: 11px; font-weight: 600; color: #888;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 9px 10px; text-align: left;
+    background: #f2f1ed;
+    border-bottom: 1px solid #d0cfc8;
+  }
+  tbody tr { border-bottom: 1px solid #e5e4de; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #faf9f6; }
+
+  td { vertical-align: middle; padding: 5px 10px; }
+  .col-char   { font-size: 26px; }
+  .col-pinyin { font-size: 14px; }
+  .col-trad   { font-size: 13px; color: #555; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .col-anim   { padding: 4px 8px; }
+
+  .anim-btn {
+    background: none;
+    border: 1px solid #d0cfc8;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    width: 56px; height: 56px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .anim-btn:hover { background: #f2f1ed; border-color: #aaa; }
+
+  .no-results { text-align: center; padding: 2rem; color: #aaa; font-size: 14px; width: 560px; }
+</style>
+</head>
+<body>
+
+<h1>Caractères chinois — liste d'apprentissage</h1>
+
+<div class="controls">
+  <input class="search-box" type="search" id="search" placeholder="Rechercher (caractère, pinyin, traduction)…" />
+  <span class="count-badge" id="count">152 caractères</span>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <colgroup>
+      <col class="c-char">
+      <col class="c-pinyin">
+      <col class="c-trad">
+      <col class="c-anim">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Caractère</th>
+        <th>Pinyin</th>
+        <th>Traduction</th>
+        <th>Traits</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+<div class="no-results" id="no-results" style="display:none;">Aucun résultat trouvé.</div>
+
+<script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+<script>
+var DATA = [
+  ["爱","ài","aimer"],["百","bǎi","cent"],["半","bàn","demi"],["北","běi","nord"],
+  ["边","biān","côté, bord"],["不","bù","ne pas, non"],["长","zhǎng","long ; grandir"],
+  ["常","cháng","souvent, ordinaire"],["车","chē","voiture, véhicule"],["吃","chī","manger"],
+  ["出","chū","sortir"],["打","dǎ","frapper, jouer (sport/tél.)"],["大","dà","grand"],
+  ["到","dào","arriver, jusqu'à"],["的","de","particule possessive"],["得","dé","obtenir ; (résultat)"],
+  ["地","dì","terre, sol"],["点","diǎn","point, heure"],["电","diàn","électricité"],
+  ["店","diàn","boutique, magasin"],["冬","dōng","hiver"],["东","dōng","est"],
+  ["对","duì","correct, envers"],["多","duō","beaucoup, plus"],["二","èr","deux"],
+  ["饭","fàn","riz, repas"],["飞","fēi","voler"],["分","fèn","minute, partie"],
+  ["高","gāo","haut, grand"],["哥","gē","grand frère"],["个","gè","(classificateur général)"],
+  ["给","gěi","donner, pour"],["跟","gēn","avec, suivre"],["工","gōng","travail, ouvrier"],
+  ["古","gǔ","ancien"],["关","guān","fermer, concerner"],["馆","guǎn","établissement, musée"],
+  ["贵","guì","cher, précieux"],["国","guó","pays, nation"],["过","guò","passer, traverser"],
+  ["好","hǎo","bon, bien"],["和","hé","et, avec"],["很","hěn","très"],
+  ["红","hóng","rouge"],["后","hòu","après, derrière"],["画","huà","dessin, peindre"],
+  ["话","huà","parole, mot"],["欢","huān","joyeux"],["回","huí","retourner"],
+  ["会","huì","pouvoir, savoir"],["火","huǒ","feu"],["几","jǐ","combien, quelques"],
+  ["家","jiā","maison, famille"],["见","jiàn","voir, rencontrer"],["叫","jiào","s'appeler, crier"],
+  ["今","jīn","maintenant, aujourd'hui"],["京","jīng","capitale"],["九","jiǔ","neuf"],
+  ["觉","jué","ressentir, se rendre compte"],["开","kāi","ouvrir"],["看","kàn","regarder, lire"],
+  ["课","kè","cours, leçon"],["口","kǒu","bouche"],["来","lái","venir"],
+  ["老","lǎo","vieux"],["了","le","(particule d'aspect)"],["冷","lěng","froid"],
+  ["里","lǐ","intérieur, dans"],["两","liǎng","deux (avec classificateur)"],["六","liù","six"],
+  ["妈","mā","maman"],["吗","ma","(particule interrogative)"],["么","me","(suffixe)"],
+  ["没","méi","ne pas avoir, ne pas"],["美","měi","beau"],["们","men","(pluriel)"],
+  ["米","mǐ","riz, mètre"],["面","miàn","visage, nouilles"],["名","míng","nom, réputation"],
+  ["哪","nǎ","lequel, où"],["男","nán","homme, masculin"],["南","nán","sud"],
+  ["难","nán","difficile"],["呢","ne","(particule modale)"],["你","nǐ","toi, vous"],
+  ["年","nián","année, an"],["您","nín","vous (poli)"],["女","nǚ","femme, féminin"],
+  ["七","qī","sept"],["气","qì","air, souffle"],["汽","qì","vapeur"],
+  ["前","qián","avant, devant"],["钱","qián","argent, monnaie"],["去","qù","aller"],
+  ["人","rén","personne, humain"],["三","sān","trois"],["上","shàng","haut, sur"],
+  ["少","shǎo","peu, moins"],["谁","shuí","qui"],["什","shén","(dans 什么 : quoi)"],
+  ["生","shēng","naître, vivre"],["师","shī","maître, professeur"],["十","shí","dix"],
+  ["是","shì","être, c'est"],["书","shū","livre"],["水","shuǐ","eau"],
+  ["说","shuō","parler, dire"],["四","sì","quatre"],["岁","suì","an (d'âge)"],
+  ["他","tā","il, lui"],["她","tā","elle"],["它","tā","il/elle (chose)"],
+  ["太","tài","trop, très"],["天","tiān","ciel, jour"],["听","tīng","écouter"],
+  ["外","wài","extérieur, dehors"],["完","wán","finir, terminer"],["玩","wán","jouer"],
+  ["晚","wǎn","soir, tard"],["问","wèn","demander"],["我","wǒ","je, moi"],
+  ["五","wǔ","cinq"],["午","wǔ","midi"],["西","xī","ouest"],
+  ["喜","xǐ","se réjouir, aimer"],["下","xià","bas, sous, descendre"],["想","xiǎng","penser, vouloir"],
+  ["小","xiǎo","petit"],["写","xiě","écrire"],["谢","xiè","remercier"],
+  ["姓","xìng","nom de famille"],["学","xué","étudier, apprendre"],["样","yàng","façon, sorte"],
+  ["也","yě","aussi, également"],["一","yī","un"],["影","yǐng","ombre, film"],
+  ["有","yǒu","avoir, il y a"],["雨","yǔ","pluie"],["月","yuè","lune, mois"],
+  ["在","zài","être à, dans"],["再","zài","encore, de nouveau"],["早","zǎo","tôt, matin"],
+  ["怎","zěn","comment"],["这","zhè","ce, ceci"],["只","zhǐ","seulement"],
+  ["知","zhī","savoir, connaître"],["中","zhōng","milieu, Chine"],["住","zhù","habiter"],
+  ["子","zǐ","fils, enfant"],["字","zì","caractère, lettre"],["昨","zuó","hier"],["作","zuò","faire, travailler"]
+];
+
+var tbody = document.getElementById('tbody');
+var searchEl = document.getElementById('search');
+var countEl = document.getElementById('count');
+var noRes = document.getElementById('no-results');
+
+function stripTones(s) {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[ŋɡɑ]/g, function(c) {
+    return {ŋ:'ng',ɡ:'g',ɑ:'a'}[c];
+  });
+}
+
+function render(filter) {
+  tbody.innerHTML = '';
+  var q = filter.toLowerCase();
+  var shown = 0;
+  DATA.forEach(function(row, i) {
+    var char = row[0], pinyin = row[1], trad = row[2];
+    var searchStr = char + pinyin.toLowerCase() + stripTones(pinyin.toLowerCase()) + trad.toLowerCase();
+    if (q && searchStr.indexOf(q) === -1) return;
+    shown++;
+    var tr = document.createElement('tr');
+    var id = 'hw-' + i;
+    tr.innerHTML =
+      '<td class="col-char">' + char + '</td>' +
+      '<td class="col-pinyin">' + pinyin + '</td>' +
+      '<td class="col-trad" title="' + trad + '">' + trad + '</td>' +
+      '<td class="col-anim"><button class="anim-btn" id="' + id + '" data-char="' + char + '" title="Animer ' + char + '"><svg id="' + id + '-svg" width="54" height="54"></svg></button></td>';
+    tbody.appendChild(tr);
+  });
+
+  countEl.textContent = shown + ' caractère' + (shown > 1 ? 's' : '');
+  noRes.style.display = shown === 0 ? 'block' : 'none';
+
+  tbody.querySelectorAll('.anim-btn').forEach(function(btn) {
+    var char = btn.dataset.char;
+    var svgEl = btn.querySelector('svg');
+    var writer = null;
+    var initialized = false;
+
+    function init() {
+      if (initialized) return;
+      initialized = true;
+      try {
+        writer = HanziWriter.create(svgEl, char, {
+          width: 54, height: 54, padding: 5,
+          strokeColor: '#c0392b',
+          outlineColor: 'rgba(0,0,0,0.15)',
+          drawingWidth: 3,
+          showCharacter: true,
+          showOutline: true,
+          strokeAnimationSpeed: 1,
+          delayBetweenStrokes: 100
+        });
+      } catch(e) {
+        svgEl.innerHTML = '<text x="27" y="38" text-anchor="middle" font-size="26" fill="#333">' + char + '</text>';
+      }
+    }
+
+    btn.addEventListener('click', function() {
+      if (!initialized) {
+        init();
+        setTimeout(function() { if (writer) writer.animateCharacter(); }, 400);
+      } else if (writer) {
+        writer.animateCharacter();
+      }
+    });
+
+    if ('IntersectionObserver' in window) {
+      var obs = new IntersectionObserver(function(entries) {
+        if (entries[0].isIntersecting) { init(); obs.disconnect(); }
+      }, { threshold: 0.1 });
+      obs.observe(btn);
+    } else {
+      init();
+    }
+  });
+}
+
+render('');
+searchEl.addEventListener('input', function(e) { render(e.target.value.trim()); });
+</script>
+</body>
+</html>
